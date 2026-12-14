@@ -323,6 +323,31 @@ speech.release();
 
 Pass `environment` to `createWebSpeech` to substitute the browser APIs, for example in tests.
 
+`configureSpeech` takes any of these settings and keeps the rest; `speechSettings` returns the current values.
+Out-of-range numbers are clamped to the range; non-numbers throw a `TypeError`. `volume` has no block, so it is only available here.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `lang` | Speech language tag such as `ja-JP`; anything else throws a `TypeError` | `ja-JP` |
+| `voice` | Voice name; empty uses the browser's default voice for `lang` | `''` |
+| `rate` | 0.1 to 10 | `1` |
+| `pitch` | 0 to 2 | `1` |
+| `volume` | 0 to 1 | `1` |
+
+Also available: `recognitionLanguage` (the current recognition language, default `ja-JP`) and `lastError`
+(the most recent recognition or synthesis error message, or `''`).
+
+Events passed to `subscribe` listeners:
+
+| `type` | Other fields |
+|---|---|
+| `listening` | `listening` (boolean) |
+| `speechStart` | none |
+| `interim` | `text` |
+| `final` | `text`, `confidence` (0 to 1; also kept in `lastConfidence`) |
+| `error` | `error` (the browser's error code), `message` |
+| `speaking` | `speaking` (boolean) |
+
 ## Compatibility
 
 | Identifier | Value | Stability |
