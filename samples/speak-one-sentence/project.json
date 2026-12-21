@@ -266,20 +266,12 @@
           "next": null,
           "inputs": {
             "OPERAND1": [
-              3,
-              "b16",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b16"
             ],
             "OPERAND2": [
-              3,
-              "b19",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b19"
             ]
           },
           "fields": {},
@@ -292,12 +284,8 @@
           "next": null,
           "inputs": {
             "OPERAND": [
-              3,
-              "b17",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b17"
             ]
           },
           "fields": {},
@@ -623,20 +611,12 @@
           "next": null,
           "inputs": {
             "OPERAND1": [
-              3,
-              "b33",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b33"
             ],
             "OPERAND2": [
-              3,
-              "b36",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b36"
             ]
           },
           "fields": {},
@@ -649,12 +629,8 @@
           "next": null,
           "inputs": {
             "OPERAND": [
-              3,
-              "b34",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b34"
             ]
           },
           "fields": {},
@@ -810,12 +786,8 @@
           "next": null,
           "inputs": {
             "CONDITION": [
-              3,
-              "b42",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b42"
             ],
             "SUBSTACK": [
               2,
@@ -836,20 +808,12 @@
           "next": null,
           "inputs": {
             "OPERAND1": [
-              3,
-              "b43",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b43"
             ],
             "OPERAND2": [
-              3,
-              "b44",
-              [
-                10,
-                ""
-              ]
+              2,
+              "b44"
             ]
           },
           "fields": {},
@@ -857,30 +821,52 @@
           "topLevel": false
         },
         "b43": {
-          "opcode": "data_variable",
+          "opcode": "operator_equals",
           "parent": "b42",
           "next": null,
-          "inputs": {},
-          "fields": {
-            "VARIABLE": [
-              "Synthesis supported",
-              "sample-supported"
+          "inputs": {
+            "OPERAND1": [
+              3,
+              "b43v",
+              [
+                10,
+                ""
+              ]
+            ],
+            "OPERAND2": [
+              1,
+              [
+                10,
+                "true"
+              ]
             ]
           },
+          "fields": {},
           "shadow": false,
           "topLevel": false
         },
         "b44": {
-          "opcode": "data_variable",
+          "opcode": "operator_equals",
           "parent": "b42",
           "next": null,
-          "inputs": {},
-          "fields": {
-            "VARIABLE": [
-              "Japanese voice found",
-              "sample-voice-valid"
+          "inputs": {
+            "OPERAND1": [
+              3,
+              "b44v",
+              [
+                10,
+                ""
+              ]
+            ],
+            "OPERAND2": [
+              1,
+              [
+                10,
+                "true"
+              ]
             ]
           },
+          "fields": {},
           "shadow": false,
           "topLevel": false
         },
@@ -1110,6 +1096,34 @@
             "VARIABLE": [
               "Speech status",
               "sample-speech-status"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b43v": {
+          "opcode": "data_variable",
+          "parent": "b43",
+          "next": null,
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "Synthesis supported",
+              "sample-supported"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b44v": {
+          "opcode": "data_variable",
+          "parent": "b44",
+          "next": null,
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "Japanese voice found",
+              "sample-voice-valid"
             ]
           },
           "shadow": false,
