@@ -14,7 +14,7 @@ A TurboWarp extension for speech recognition and speech synthesis in the browser
 
 ## Minimal demo
 
-[Open in TurboWarp Editor](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-web-speech%2Fsamples%2Fspeak-one-sentence.sb3) · [Download SB3](https://kubohiroya.github.io/turbowarp-web-speech/samples/speak-one-sentence.sb3)
+[Open in TurboWarp Plus Editor](https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=en&project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-web-speech%2Fsamples%2Fspeak-one-sentence.sb3) · [Download SB3](https://kubohiroya.github.io/turbowarp-web-speech/samples/speak-one-sentence.sb3)
 
 Kyoko is explicitly selected initially; if that Japanese voice is unavailable, the sample stays silent. In Stage code, use the voice dropdown inside “set Voice name to” to select an available Japanese (ja / ja-JP) voice, then click the green flag to apply it. When Japanese voice found is true, click the blue Speak sprite only when you want to hear it. setSpeechVoice selects that voice with Japanese language, rate 1 and pitch 1. An unselected, missing, non-Japanese voice or an empty voice list stays silent; the green flag alone never speaks. Stop cancels output and its queue. No speech recognition or microphone is used. Voices depend on the browser and OS. If the list is empty, check installed Japanese OS voices and reload the page. Assess the voice quality in your own environment.
 
