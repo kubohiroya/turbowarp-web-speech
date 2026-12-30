@@ -3,6 +3,9 @@
 // Description: Speech recognition and speech synthesis in the browser with the Web Speech API.
 // By: Hiroya Kubo
 // License: MPL-2.0
+// Version: 0.6.3
+// Package: @kubohiroya/turbowarp-web-speech
+// Repository: https://github.com/kubohiroya/turbowarp-web-speech
 
 (function (Scratch) {
   'use strict';
