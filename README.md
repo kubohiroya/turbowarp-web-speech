@@ -51,7 +51,7 @@ See [samples/README.md](samples/README.md) for editable sources and regeneration
 ### npm package
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-web-speech@0.6.3
+pnpm add --save-exact @kubohiroya/turbowarp-web-speech@0.6.4
 ```
 
 Standalone bundle:
