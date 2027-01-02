@@ -209,8 +209,8 @@
       "opcode": "lastError",
       "blockType": "REPORTER",
       "text": "last speech error",
-      "description": "Reports the most recent recognition or synthesis error, or an empty string.",
-      "descriptionJa": "直近の音声認識または音声合成のエラーを返します。エラーがなければ空文字列を返します。",
+      "description": "Reports the most recent recognition or synthesis error, or an empty string. In `try` of Named Functions, a block that fails goes to `if it fails` instead.",
+      "descriptionJa": "直近の音声認識または音声合成のエラーを返します。エラーがなければ空文字列を返します。Named Functionsの`try`の中では、ブロックの失敗はここに残らず、`失敗したら`の側へ進みます。",
       "arguments": {}
     }
   ],

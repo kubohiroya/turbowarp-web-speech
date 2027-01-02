@@ -99,4 +99,21 @@ describe('WebSpeechExtension', () => {
     expect(extension.lastError()).toBe('No microphone was found.');
     expect(JSON.parse(extension.voicesJson())).toHaveLength(2);
   });
+
+  it('leaves an error to the try of Named Functions', async () => {
+    const {extension, runtime, current} = setup();
+    const util = {thread: {}};
+    Object.assign(runtime, {[Symbol.for('@kubohiroya/turbowarp-named-functions/errors/v1')]: {catches: (thread: object) => thread === util.thread}});
+    const heard = (by?: typeof util) => {
+      const text = extension.listenAndWait({}, by);
+      current()?.fail('audio-capture');
+      current()?.end();
+      return text;
+    };
+    expect(() => extension.setRecognitionLanguage({LANG: 'not a tag'}, util)).toThrow('ja-JP');
+    await expect(heard(util)).rejects.toThrow('No microphone was found.');
+    expect(extension.lastError()).toBe('');
+    await expect(heard()).resolves.toBe('');
+    expect(extension.lastError()).toBe('No microphone was found.');
+  });
 });

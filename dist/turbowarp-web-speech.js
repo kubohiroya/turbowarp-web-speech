@@ -3,7 +3,7 @@
 // Description: Speech recognition and speech synthesis in the browser with the Web Speech API.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.6.4
+// Version: 0.6.5
 // Package: @kubohiroya/turbowarp-web-speech
 // Repository: https://github.com/kubohiroya/turbowarp-web-speech
 
@@ -22,6 +22,18 @@ var extensionConfig = {
 	docsURI: "https://kubohiroya.github.io/turbowarp-web-speech/",
 	blockIconURI: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLjUgNC41KSBzY2FsZSguODQpIj4KICAgIDxyZWN0IHg9IjE4IiB5PSI2IiB3aWR0aD0iMTIiIGhlaWdodD0iMjIiIHJ4PSI2IiBmaWxsPSIjRTY1MzNDIi8+CiAgICA8cGF0aCBkPSJNMTIgMjJhMTIgMTIgMCAwIDAgMjQgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRTY1MzNDIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHBhdGggZD0iTTI0IDM0djdNMTcgNDFoMTQiIHN0cm9rZT0iI0U2NTMzQyIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8L2c+CiAgPHBhdGggZD0iTTM4IDE0YzIgMi41IDIgNy41IDAgMTBNNDIgMTFjMy41IDQgMy41IDEyIDAgMTYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0YyOUMzOCIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K"
 };
+//#endregion
+//#region node_modules/.pnpm/@kubohiroya+turbowarp-runtime-adapter@0.8.4/node_modules/@kubohiroya/turbowarp-runtime-adapter/dist/ports.js
+var ERRORS_PORT = Symbol.for("@kubohiroya/turbowarp-named-functions/errors/v1");
+/**
+* Whether the `try` block of Named Functions 0.36.0 or later would catch an error of a block that this thread runs now.
+* An extension that keeps its failures for a block such as `last error` throws the error instead, or rejects its
+* promise, when this is true. Ask when the block fails: after a wait, the script can have left the `try`.
+*/
+function catchesErrors(runtime, thread) {
+	const port = runtime && Reflect.get(runtime, ERRORS_PORT);
+	return thread !== void 0 && port?.catches?.(thread) === true;
+}
 //#endregion
 //#region node_modules/.pnpm/@kubohiroya+turbowarp-extension-data-editor@0.13.8_react@18.3.1/node_modules/@kubohiroya/turbowarp-extension-data-editor/dist/fixed-input-schema.js
 var numberToken = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/u;
@@ -479,8 +491,8 @@ var block_definitions_default = {
 			"opcode": "lastError",
 			"blockType": "REPORTER",
 			"text": "last speech error",
-			"description": "Reports the most recent recognition or synthesis error, or an empty string.",
-			"descriptionJa": "直近の音声認識または音声合成のエラーを返します。エラーがなければ空文字列を返します。",
+			"description": "Reports the most recent recognition or synthesis error, or an empty string. In `try` of Named Functions, a block that fails goes to `if it fails` instead.",
+			"descriptionJa": "直近の音声認識または音声合成のエラーを返します。エラーがなければ空文字列を返します。Named Functionsの`try`の中では、ブロックの失敗はここに残らず、`失敗したら`の側へ進みます。",
 			"arguments": {}
 		}
 	],
@@ -948,12 +960,12 @@ var WebSpeechExtension = class {
 	isRecognitionSupported() {
 		return this.speech.isRecognitionSupported();
 	}
-	setRecognitionLanguage(args) {
-		this.record(() => this.speech.setRecognitionLanguage(Scratch.Cast.toString(args.LANG)));
+	setRecognitionLanguage(args, util) {
+		this.record(util, () => this.speech.setRecognitionLanguage(Scratch.Cast.toString(args.LANG)));
 	}
-	startListening(args) {
+	startListening(args, util) {
 		const mode = Scratch.Cast.toString(args.MODE) === "continuous" ? "continuous" : "once";
-		this.record(() => this.speech.startListening(mode));
+		this.record(util, () => this.speech.startListening(mode));
 	}
 	stopListening() {
 		this.speech.stopListening();
@@ -961,14 +973,22 @@ var WebSpeechExtension = class {
 	isListening() {
 		return this.speech.listening;
 	}
-	async listenAndWait() {
+	async listenAndWait(_args, util) {
+		let problem;
+		const unsubscribe = this.speech.subscribe((event) => {
+			if (event.type === "error") problem = event.message;
+		});
 		try {
 			const text = await this.speech.listenOnce();
+			if (problem !== void 0) throw new Error(problem);
 			this.lastErrorMessage = "";
 			return text;
 		} catch (error) {
-			this.lastErrorMessage = messageOf(error);
+			this.lastErrorMessage = "";
+			this.failed(util, error);
 			return "";
+		} finally {
+			unsubscribe();
 		}
 	}
 	whenSpeechRecognized() {
@@ -991,12 +1011,12 @@ var WebSpeechExtension = class {
 			this.lastErrorMessage = messageOf(error);
 		});
 	}
-	async speakAndWait(args) {
+	async speakAndWait(args, util) {
 		try {
 			await this.speech.speak(Scratch.Cast.toString(args.TEXT));
 			this.lastErrorMessage = "";
 		} catch (error) {
-			this.lastErrorMessage = messageOf(error);
+			this.failed(util, error);
 		}
 	}
 	stopSpeaking() {
@@ -1005,17 +1025,17 @@ var WebSpeechExtension = class {
 	isSpeaking() {
 		return this.speech.speaking;
 	}
-	setSpeechLanguage(args) {
-		this.record(() => this.speech.configureSpeech({ lang: Scratch.Cast.toString(args.LANG) }));
+	setSpeechLanguage(args, util) {
+		this.record(util, () => this.speech.configureSpeech({ lang: Scratch.Cast.toString(args.LANG) }));
 	}
-	setSpeechVoice(args) {
-		this.record(() => this.speech.configureSpeech({ voice: Scratch.Cast.toString(args.VOICE) }));
+	setSpeechVoice(args, util) {
+		this.record(util, () => this.speech.configureSpeech({ voice: Scratch.Cast.toString(args.VOICE) }));
 	}
-	setSpeechRate(args) {
-		this.record(() => this.speech.configureSpeech({ rate: Scratch.Cast.toNumber(args.RATE) }));
+	setSpeechRate(args, util) {
+		this.record(util, () => this.speech.configureSpeech({ rate: Scratch.Cast.toNumber(args.RATE) }));
 	}
-	setSpeechPitch(args) {
-		this.record(() => this.speech.configureSpeech({ pitch: Scratch.Cast.toNumber(args.PITCH) }));
+	setSpeechPitch(args, util) {
+		this.record(util, () => this.speech.configureSpeech({ pitch: Scratch.Cast.toNumber(args.PITCH) }));
 	}
 	voicesJson() {
 		return JSON.stringify(this.speech.voices());
@@ -1023,13 +1043,18 @@ var WebSpeechExtension = class {
 	lastError() {
 		return this.lastErrorMessage;
 	}
-	record(action) {
+	record(util, action) {
 		try {
 			action();
 			this.lastErrorMessage = "";
 		} catch (error) {
-			this.lastErrorMessage = messageOf(error);
+			this.failed(util, error);
 		}
+	}
+	/** In the `try` of Named Functions the error goes there, and is not kept here. */
+	failed(util, error) {
+		if (catchesErrors(this.fixedEditorRuntime, util?.thread)) throw error;
+		this.lastErrorMessage = messageOf(error);
 	}
 	toScratchBlock(block) {
 		const scratchBlock = {

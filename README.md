@@ -51,7 +51,7 @@ See [samples/README.md](samples/README.md) for editable sources and regeneration
 ### npm package
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-web-speech@0.6.4
+pnpm add --save-exact @kubohiroya/turbowarp-web-speech@0.6.5
 ```
 
 Standalone bundle:
@@ -271,7 +271,7 @@ Reports the voices of this browser as JSON text.
 
 ### `last speech error`
 
-Reports the most recent recognition or synthesis error, or an empty string.
+Reports the most recent recognition or synthesis error, or an empty string. In `try` of Named Functions, a block that fails goes to `if it fails` instead.
 
 | Property | Value |
 |---|---|
