@@ -1,3 +1,4 @@
+import {catchesErrors} from '@kubohiroya/turbowarp-runtime-adapter/ports';
 import {registerFixedInputEditors} from './fixed-input-editors.js';
 import {extensionConfig} from './config';
 import definitions from './block-definitions.json';
@@ -42,6 +43,7 @@ export interface WebSpeechExtensionDependencies {
 }
 
 type Args = Record<string, unknown>;
+type Util = {thread?: object};
 
 /** Block surface over the Web Speech composition. */
 export class WebSpeechExtension implements TurboWarpExtension {
@@ -98,13 +100,13 @@ export class WebSpeechExtension implements TurboWarpExtension {
     return this.speech.isRecognitionSupported();
   }
 
-  public setRecognitionLanguage(args: Args): void {
-    this.record(() => this.speech.setRecognitionLanguage(Scratch.Cast.toString(args.LANG)));
+  public setRecognitionLanguage(args: Args, util?: Util): void {
+    this.record(util, () => this.speech.setRecognitionLanguage(Scratch.Cast.toString(args.LANG)));
   }
 
-  public startListening(args: Args): void {
+  public startListening(args: Args, util?: Util): void {
     const mode: ListenMode = Scratch.Cast.toString(args.MODE) === 'continuous' ? 'continuous' : 'once';
-    this.record(() => this.speech.startListening(mode));
+    this.record(util, () => this.speech.startListening(mode));
   }
 
   public stopListening(): void {
@@ -115,14 +117,23 @@ export class WebSpeechExtension implements TurboWarpExtension {
     return this.speech.listening;
   }
 
-  public async listenAndWait(): Promise<string> {
+  public async listenAndWait(_args?: Args, util?: Util): Promise<string> {
+    // What goes wrong while it listens, such as a missing microphone, ends the wait like silence does.
+    let problem: string | undefined;
+    const unsubscribe = this.speech.subscribe((event) => {
+      if (event.type === 'error') problem = event.message;
+    });
     try {
       const text = await this.speech.listenOnce();
+      if (problem !== undefined) throw new Error(problem);
       this.lastErrorMessage = '';
       return text;
     } catch (error) {
-      this.lastErrorMessage = messageOf(error);
+      this.lastErrorMessage = '';
+      this.failed(util, error);
       return '';
+    } finally {
+      unsubscribe();
     }
   }
 
@@ -154,12 +165,12 @@ export class WebSpeechExtension implements TurboWarpExtension {
     });
   }
 
-  public async speakAndWait(args: Args): Promise<void> {
+  public async speakAndWait(args: Args, util?: Util): Promise<void> {
     try {
       await this.speech.speak(Scratch.Cast.toString(args.TEXT));
       this.lastErrorMessage = '';
     } catch (error) {
-      this.lastErrorMessage = messageOf(error);
+      this.failed(util, error);
     }
   }
 
@@ -171,20 +182,20 @@ export class WebSpeechExtension implements TurboWarpExtension {
     return this.speech.speaking;
   }
 
-  public setSpeechLanguage(args: Args): void {
-    this.record(() => this.speech.configureSpeech({lang: Scratch.Cast.toString(args.LANG)}));
+  public setSpeechLanguage(args: Args, util?: Util): void {
+    this.record(util, () => this.speech.configureSpeech({lang: Scratch.Cast.toString(args.LANG)}));
   }
 
-  public setSpeechVoice(args: Args): void {
-    this.record(() => this.speech.configureSpeech({voice: Scratch.Cast.toString(args.VOICE)}));
+  public setSpeechVoice(args: Args, util?: Util): void {
+    this.record(util, () => this.speech.configureSpeech({voice: Scratch.Cast.toString(args.VOICE)}));
   }
 
-  public setSpeechRate(args: Args): void {
-    this.record(() => this.speech.configureSpeech({rate: Scratch.Cast.toNumber(args.RATE)}));
+  public setSpeechRate(args: Args, util?: Util): void {
+    this.record(util, () => this.speech.configureSpeech({rate: Scratch.Cast.toNumber(args.RATE)}));
   }
 
-  public setSpeechPitch(args: Args): void {
-    this.record(() => this.speech.configureSpeech({pitch: Scratch.Cast.toNumber(args.PITCH)}));
+  public setSpeechPitch(args: Args, util?: Util): void {
+    this.record(util, () => this.speech.configureSpeech({pitch: Scratch.Cast.toNumber(args.PITCH)}));
   }
 
   public voicesJson(): string {
@@ -197,13 +208,19 @@ export class WebSpeechExtension implements TurboWarpExtension {
 
   // ---- internals ----------------------------------------------------------------------------
 
-  private record(action: () => void): void {
+  private record(util: Util | undefined, action: () => void): void {
     try {
       action();
       this.lastErrorMessage = '';
     } catch (error) {
-      this.lastErrorMessage = messageOf(error);
+      this.failed(util, error);
     }
+  }
+
+  /** In the `try` of Named Functions the error goes there, and is not kept here. */
+  private failed(util: Util | undefined, error: unknown): void {
+    if (catchesErrors(this.fixedEditorRuntime as object | undefined, util?.thread)) throw error;
+    this.lastErrorMessage = messageOf(error);
   }
 
   private toScratchBlock(block: BlockDefinition): Record<string, unknown> {
